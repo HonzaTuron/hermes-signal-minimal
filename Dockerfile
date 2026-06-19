@@ -1,30 +1,32 @@
-FROM alpine:latest
+FROM debian:bookworm-slim
 
 # Install dependencies for Hermes Agent, signal-cli, and process management
-RUN apk add --no-cache \
+# Switching from Alpine to Debian Slim because signal-cli's native Rust libraries (libsignal-client) 
+# require glibc, which is fundamentally incompatible with Alpine's musl libc.
+RUN apt-get update && apt-get install -y --no-install-recommends \
         bash \
         curl \
         git \
         python3 \
-        py3-pip \
+        python3-pip \
+        python3-venv \
         nodejs \
         npm \
         ripgrep \
         ffmpeg \
         tar \
-        gcompat \
-        openjdk25 --repository=http://dl-cdn.alpinelinux.org/alpine/edge/testing/
+        ca-certificates \
+        default-jre-headless \
+    && rm -rf /var/lib/apt/lists/*
 
 # Install Antigravity CLI (agy)
-# Falling back across package managers depending on internal distribution
-RUN npm install -g @google/antigravity-cli || pip install --break-system-packages antigravity-cli || true
+RUN npm install -g @google/antigravity-cli || pip3 install --break-system-packages antigravity-cli || true
 
 # Prepare /data directory for Railway Volumes
 RUN mkdir -p /data
 VOLUME ["/data"]
 
 # Install Hermes Agent (Root-mode layout matching FHS)
-# Point Hermes data to the persistent volume
 ENV HERMES_HOME=/data/hermes
 RUN curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash -s -- --skip-browser
 
@@ -41,11 +43,9 @@ ENV SIGNAL_ACCOUNT=+1234567890
 ENV SIGNAL_ALLOWED_USERS=+1234567890,+0987654321
 ENV PORT=8080
 
-# Railway routes traffic to the container via $PORT, expose it
 EXPOSE $PORT
 
 # Create a startup script to run both signal-cli daemon and hermes gateway concurrently
-# Note: Using --config /data/signal-cli to persist signal-cli account data on the volume
 RUN echo '#!/bin/bash' > /app-start.sh && \
     echo 'mkdir -p /data/signal-cli' >> /app-start.sh && \
     echo 'echo "Starting signal-cli daemon for account ${SIGNAL_ACCOUNT}..."' >> /app-start.sh && \
@@ -56,5 +56,4 @@ RUN echo '#!/bin/bash' > /app-start.sh && \
     echo 'hermes gateway' >> /app-start.sh && \
     chmod +x /app-start.sh
 
-# Default command to start the services
 CMD ["/app-start.sh"]
