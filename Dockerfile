@@ -1,6 +1,8 @@
-FROM debian:bookworm-slim
+FROM eclipse-temurin:25-jre
 
 # Install dependencies for Hermes Agent, signal-cli, and process management
+# We use eclipse-temurin:25-jre as the base image to provide Java 25
+# (required by the latest signal-cli compiled with class version 69.0)
 RUN apt-get update && apt-get install -y --no-install-recommends \
         bash \
         curl \
@@ -15,7 +17,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         tar \
         xz-utils \
         ca-certificates \
-        default-jre-headless \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Antigravity CLI (agy)
