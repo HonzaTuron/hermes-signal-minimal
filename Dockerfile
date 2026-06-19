@@ -1,8 +1,6 @@
 FROM debian:bookworm-slim
 
 # Install dependencies for Hermes Agent, signal-cli, and process management
-# Switching from Alpine to Debian Slim because signal-cli's native Rust libraries (libsignal-client) 
-# require glibc, which is fundamentally incompatible with Alpine's musl libc.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         bash \
         curl \
@@ -15,6 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ripgrep \
         ffmpeg \
         tar \
+        xz-utils \
         ca-certificates \
         default-jre-headless \
     && rm -rf /var/lib/apt/lists/*
